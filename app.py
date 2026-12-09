@@ -39,9 +39,25 @@ def init_db():
             "INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)",
             ("Club Admin", "admin@deleson.com",
              generate_password_hash("Admin@123"), "admin"))
-    db.commit()
-    db.close()
-
+    db.execute("""CREATE TABLE IF NOT EXISTS facilities (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT UNIQUE NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS bookings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        facility_id INTEGER NOT NULL,
+        booking_date TEXT NOT NULL,
+        start_time TEXT NOT NULL,
+        end_time TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'confirmed',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id),
+        FOREIGN KEY (facility_id) REFERENCES facilities(id))""")
+    for name in ("Football Pitch", "Tennis Court", "Basketball Court",
+                 "Swimming Pool", "Gym Hall"):
+        db.execute("INSERT OR IGNORE INTO facilities (name) VALUES (?)", (name,))      
+db.commit()
+db.close()
 
 def login_required(view):
     @wraps(view)
