@@ -125,6 +125,77 @@ def dashboard():
     return render_template("dashboard.html")
 
 
+@app.route("/bookings")
+@login_required
+def bookings():
+    db = get_db()
+    query = """SELECT b.id, b.booking_date, b.start_time, b.end_time, b.status,
+                      f.name AS facility, u.full_name AS member
+               FROM bookings b
+               JOIN facilities f ON f.id = b.facility_id
+               JOIN users u ON u.id = b.user_id"""
+    if session["role"] == "admin":
+        rows = db.execute(
+            query + " ORDER BY b.booking_date DESC, b.start_time").fetchall()
+    else:
+        rows = db.execute(
+            query + " WHERE b.user_id = ? ORDER BY b.booking_date DESC, b.start_time",
+            (session["user_id"],)).fetchall()
+    return render_template("bookings.html", bookings=rows)
+
+
+@app.route("/bookings/new", methods=["GET", "POST"])
+@login_required
+def new_booking():
+    import datetime
+    db = get_db()
+    facilities = db.execute("SELECT * FROM facilities ORDER BY name").fetchall()
+    if request.method == "POST":
+        facility_id = request.form["facility_id"]
+        booking_date = request.form["booking_date"]
+        start = request.form["start_time"]
+        end = request.form["end_time"]
+        if not booking_date or not start or not end or end <= start:
+            flash("Fill in all fields. End time must be after start time.")
+            return render_template("new_booking.html", facilities=facilities)
+        if booking_date < datetime.date.today().isoformat():
+            flash("You cannot book a date in the past.")
+            return render_template("new_booking.html", facilities=facilities)
+        clash = db.execute(
+            """SELECT id FROM bookings
+               WHERE facility_id = ? AND booking_date = ? AND status = 'confirmed'
+               AND start_time < ? AND end_time > ?""",
+            (facility_id, booking_date, end, start)).fetchone()
+        if clash:
+            flash("That facility is already booked for that time. Choose another slot.")
+            return render_template("new_booking.html", facilities=facilities)
+        db.execute(
+            """INSERT INTO bookings
+               (user_id, facility_id, booking_date, start_time, end_time)
+               VALUES (?, ?, ?, ?, ?)""",
+            (session["user_id"], facility_id, booking_date, start, end))
+        db.commit()
+        flash("Booking confirmed.")
+        return redirect(url_for("bookings"))
+    return render_template("new_booking.html", facilities=facilities)
+
+
+@app.route("/bookings/<int:booking_id>/cancel", methods=["POST"])
+@login_required
+def cancel_booking(booking_id):
+    db = get_db()
+    booking = db.execute(
+        "SELECT * FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    if booking and (booking["user_id"] == session["user_id"]
+                    or session["role"] == "admin"):
+        db.execute(
+            "UPDATE bookings SET status = 'cancelled' WHERE id = ?", (booking_id,))
+        db.commit()
+        flash("Booking cancelled.")
+    else:
+        flash("You cannot cancel that booking.")
+    return redirect(url_for("bookings"))
+
 if __name__ == "__main__":
     init_db()
     app.run(debug=True)
