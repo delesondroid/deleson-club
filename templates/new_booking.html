@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>New Booking</h2>
+<form method="post">
+  <label>Facility</label>
+  <select name="facility_id" style="display:block; width:100%; padding:10px; margin:8px 0 16px;">
+    {% for f in facilities %}
+    <option value="{{ f.id }}">{{ f.name }}</option>
+    {% endfor %}
+  </select>
+  <label>Date</label>
+  <input type="date" name="booking_date" required>
+  <label>Start time</label>
+  <input type="time" name="start_time" required>
+  <label>End time</label>
+  <input type="time" name="end_time" required>
+  <button type="submit">Confirm booking</button>
+</form>
+{% endblock %}
