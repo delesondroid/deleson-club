@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Member Registration</h2>
+<form method="post">
+  <label>Full name</label>
+  <input type="text" name="full_name" required>
+  <label>Email</label>
+  <input type="email" name="email" required>
+  <label>Password (min 8 characters)</label>
+  <input type="password" name="password" minlength="8" required>
+  <button type="submit">Create account</button>
+</form>
+<p>Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+{% endblock %}
