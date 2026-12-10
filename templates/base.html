@@ -2,20 +2,34 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Deleson Sports Club</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; }
-    nav { background: #0b5d3b; color: white; padding: 14px 24px; display: flex; justify-content: space-between; }
-    nav a { color: white; margin-left: 16px; text-decoration: none; }
-    main { max-width: 900px; margin: 30px auto; background: white; padding: 24px; border-radius: 8px; }
-    input { display: block; width: 100%; padding: 10px; margin: 8px 0 16px; box-sizing: border-box; }
-    button { background: #0b5d3b; color: white; border: 0; padding: 10px 20px; border-radius: 4px; cursor: pointer; }
-    .flash { background: #fff3cd; padding: 10px; margin-bottom: 16px; border-radius: 4px; }
+    :root { --green:#0b5d3b; --green-dark:#084a2f; --gold:#f2b705; --bg:#f4f6f8; }
+    * { box-sizing: border-box; }
+    body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: var(--bg); color: #1f2933; }
+    nav { background: var(--green); color: white; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; border-bottom: 4px solid var(--gold); }
+    .brand { font-size: 20px; font-weight: bold; letter-spacing: 0.5px; }
+    nav a { color: white; margin-left: 18px; text-decoration: none; font-weight: 500; }
+    nav a:hover { color: var(--gold); }
+    main { max-width: 960px; margin: 30px auto; background: white; padding: 28px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    a { color: var(--green); }
+    h2 { color: var(--green); margin-top: 0; }
+    h3 { color: var(--green-dark); }
+    input, select { display: block; width: 100%; padding: 10px; margin: 8px 0 16px; border: 1px solid #c5ccd3; border-radius: 6px; font-size: 15px; }
+    button { background: var(--green); color: white; border: 0; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 15px; }
+    button:hover { background: var(--green-dark); }
+    table { border-collapse: collapse; width: 100%; }
+    th { background: var(--green); color: white; text-align: left; }
+    th, td { border: 1px solid #d5dbe1; padding: 8px; }
+    tr:nth-child(even) td { background: #f7faf8; }
+    .flash { background: #fff3cd; border-left: 4px solid var(--gold); padding: 10px 14px; margin-bottom: 16px; border-radius: 4px; }
+    footer { text-align: center; color: #6b7785; font-size: 13px; padding: 20px; }
   </style>
 </head>
 <body>
   <nav>
-    <strong>Deleson Sports Club</strong>
+    <span class="brand">🏆 Deleson Sports Club</span>
     <div>
       {% if session.user_id %}
         <a href="{{ url_for('dashboard') }}">Dashboard</a>
@@ -32,5 +46,6 @@
     {% endfor %}
     {% block content %}{% endblock %}
   </main>
+  <footer>Deleson Sports Club &middot; Inventory and Booking System</footer>
 </body>
 </html>
