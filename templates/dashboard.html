@@ -2,5 +2,42 @@
 {% block content %}
 <h2>Welcome, {{ session.name }}</h2>
 <p>Your role: <strong>{{ session.role }}</strong></p>
-<p>Booking, equipment and payment modules coming next.</p>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin:20px 0;">
+  {% if session.role == 'admin' %}
+  <div style="background:#e8f5ee; padding:16px; border-radius:8px;">
+    <div style="font-size:28px; font-weight:bold;">{{ stats.members }}</div>
+    <div>Registered members</div>
+  </div>
+  {% endif %}
+  <div style="background:#e8f5ee; padding:16px; border-radius:8px;">
+    <div style="font-size:28px; font-weight:bold;">{{ stats.upcoming }}</div>
+    <div>Upcoming bookings</div>
+  </div>
+  <div style="background:#e8f5ee; padding:16px; border-radius:8px;">
+    <div style="font-size:28px; font-weight:bold;">{{ stats.out }}</div>
+    <div>{% if session.role == 'admin' %}Items currently borrowed{% else %}Items you have borrowed{% endif %}</div>
+  </div>
+  <div style="background:#e8f5ee; padding:16px; border-radius:8px;">
+    <div style="font-size:28px; font-weight:bold;">KES {{ "{:,.0f}".format(stats.money) }}</div>
+    <div>{% if session.role == 'admin' %}Payments collected{% else %}Total you have paid{% endif %}</div>
+  </div>
+</div>
+
+{% if session.role != 'admin' %}
+<p>
+  <strong>Your next booking:</strong>
+  {% if stats.next %}
+    {{ stats.next.facility }} on {{ stats.next.booking_date }}, {{ stats.next.start_time }} - {{ stats.next.end_time }}
+  {% else %}
+    none yet
+  {% endif %}
+</p>
+{% endif %}
+
+<p>
+  <a href="{{ url_for('new_booking') }}"><button type="button">Book a facility</button></a>
+  <a href="{{ url_for('equipment') }}"><button type="button">Borrow equipment</button></a>
+  <a href="{{ url_for('payments') }}"><button type="button">View payments</button></a>
+</p>
 {% endblock %}

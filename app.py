@@ -124,7 +124,42 @@ def logout():
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    return render_template("dashboard.html")
+    db = get_db()
+    uid = session["user_id"]
+    today = datetime.date.today().isoformat()
+    stats = {}
+    if session["role"] == "admin":
+        stats["members"] = db.execute(
+            "SELECT COUNT(*) FROM users WHERE role = 'member'").fetchone()[0]
+        stats["upcoming"] = db.execute(
+            """SELECT COUNT(*) FROM bookings
+               WHERE status = 'confirmed' AND booking_date >= ?""",
+            (today,)).fetchone()[0]
+        stats["out"] = db.execute(
+            "SELECT COUNT(*) FROM equipment_loans WHERE status = 'borrowed'"
+        ).fetchone()[0]
+        stats["money"] = db.execute(
+            "SELECT COALESCE(SUM(amount), 0) FROM payments").fetchone()[0]
+        stats["next"] = None
+    else:
+        stats["upcoming"] = db.execute(
+            """SELECT COUNT(*) FROM bookings
+               WHERE user_id = ? AND status = 'confirmed' AND booking_date >= ?""",
+            (uid, today)).fetchone()[0]
+        stats["out"] = db.execute(
+            """SELECT COUNT(*) FROM equipment_loans
+               WHERE user_id = ? AND status = 'borrowed'""",
+            (uid,)).fetchone()[0]
+        stats["money"] = db.execute(
+            "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE user_id = ?",
+            (uid,)).fetchone()[0]
+        stats["next"] = db.execute(
+            """SELECT b.booking_date, b.start_time, b.end_time, f.name AS facility
+               FROM bookings b JOIN facilities f ON f.id = b.facility_id
+               WHERE b.user_id = ? AND b.status = 'confirmed' AND b.booking_date >= ?
+               ORDER BY b.booking_date, b.start_time LIMIT 1""",
+            (uid, today)).fetchone()
+    return render_template("dashboard.html", stats=stats)
 
 
 @app.route("/bookings")
