@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Equipment Inventory</h2>
+<table border="1" cellpadding="8" style="border-collapse: collapse; width: 100%;">
+  <tr>
+    <th>Item</th><th>Total</th><th>Available</th><th></th>
+  </tr>
+  {% for i in items %}
+  <tr>
+    <td>{{ i.name }}</td>
+    <td>{{ i.total_qty }}</td>
+    <td>{{ i.available }}</td>
+    <td>
+      {% if i.available > 0 %}
+      <form method="post" action="{{ url_for('borrow_equipment', item_id=i.id) }}" style="margin:0;">
+        <button type="submit">Borrow</button>
+      </form>
+      {% else %}
+      Out of stock
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+
+{% if session.role == 'admin' %}
+<h3>Add equipment (admin)</h3>
+<form method="post" action="{{ url_for('add_equipment') }}">
+  <label>Item name</label>
+  <input type="text" name="name" required>
+  <label>Quantity</label>
+  <input type="number" name="total_qty" min="1" required>
+  <button type="submit">Add item</button>
+</form>
+{% endif %}
+
+<h3>Borrowing history</h3>
+<table border="1" cellpadding="8" style="border-collapse: collapse; width: 100%;">
+  <tr>
+    <th>Item</th><th>Member</th><th>Borrowed</th><th>Returned</th><th>Status</th><th></th>
+  </tr>
+  {% for l in loans %}
+  <tr>
+    <td>{{ l.item }}</td>
+    <td>{{ l.member }}</td>
+    <td>{{ l.borrowed_at }}</td>
+    <td>{{ l.returned_at or '-' }}</td>
+    <td>{{ l.status }}</td>
+    <td>
+      {% if l.status == 'borrowed' %}
+      <form method="post" action="{{ url_for('return_equipment', loan_id=l.id) }}" style="margin:0;">
+        <button type="submit">Return</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">No borrowing yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

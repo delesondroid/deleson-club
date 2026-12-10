@@ -198,6 +198,124 @@ def cancel_booking(booking_id):
     return redirect(url_for("bookings"))
 
 
+def init_equipment():
+    db = sqlite3.connect(DATABASE)
+    db.execute("""CREATE TABLE IF NOT EXISTS equipment (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT UNIQUE NOT NULL,
+        total_qty INTEGER NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS equipment_loans (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        equipment_id INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'borrowed',
+        borrowed_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        returned_at TEXT,
+        FOREIGN KEY (user_id) REFERENCES users(id),
+        FOREIGN KEY (equipment_id) REFERENCES equipment(id))""")
+    for name, qty in (("Footballs", 10), ("Tennis Rackets", 8),
+                      ("Basketballs", 6), ("Swimming Goggles", 12),
+                      ("Training Cones (sets)", 5)):
+        db.execute(
+            "INSERT OR IGNORE INTO equipment (name, total_qty) VALUES (?, ?)",
+            (name, qty))
+    db.commit()
+    db.close()
+
+
+@app.route("/equipment")
+@login_required
+def equipment():
+    db = get_db()
+    items = db.execute(
+        """SELECT e.id, e.name, e.total_qty,
+                  e.total_qty - (SELECT COUNT(*) FROM equipment_loans l
+                                 WHERE l.equipment_id = e.id
+                                 AND l.status = 'borrowed') AS available
+           FROM equipment e ORDER BY e.name""").fetchall()
+    loan_query = """SELECT l.id, l.status, l.borrowed_at, l.returned_at,
+                           e.name AS item, u.full_name AS member
+                    FROM equipment_loans l
+                    JOIN equipment e ON e.id = l.equipment_id
+                    JOIN users u ON u.id = l.user_id"""
+    if session["role"] == "admin":
+        loans = db.execute(loan_query + " ORDER BY l.id DESC").fetchall()
+    else:
+        loans = db.execute(
+            loan_query + " WHERE l.user_id = ? ORDER BY l.id DESC",
+            (session["user_id"],)).fetchall()
+    return render_template("equipment.html", items=items, loans=loans)
+
+
+@app.route("/equipment/add", methods=["POST"])
+@login_required
+def add_equipment():
+    if session["role"] != "admin":
+        flash("Only admins can add equipment.")
+        return redirect(url_for("equipment"))
+    name = request.form["name"].strip()
+    try:
+        qty = int(request.form["total_qty"])
+    except ValueError:
+        qty = 0
+    if not name or qty < 1:
+        flash("Enter a name and a quantity of at least 1.")
+        return redirect(url_for("equipment"))
+    db = get_db()
+    try:
+        db.execute("INSERT INTO equipment (name, total_qty) VALUES (?, ?)",
+                   (name, qty))
+        db.commit()
+        flash("Equipment added.")
+    except sqlite3.IntegrityError:
+        flash("That item already exists.")
+    return redirect(url_for("equipment"))
+
+
+@app.route("/equipment/<int:item_id>/borrow", methods=["POST"])
+@login_required
+def borrow_equipment(item_id):
+    db = get_db()
+    item = db.execute(
+        "SELECT * FROM equipment WHERE id = ?", (item_id,)).fetchone()
+    if not item:
+        flash("Item not found.")
+        return redirect(url_for("equipment"))
+    out = db.execute(
+        """SELECT COUNT(*) FROM equipment_loans
+           WHERE equipment_id = ? AND status = 'borrowed'""",
+        (item_id,)).fetchone()[0]
+    if out >= item["total_qty"]:
+        flash("None of that item are available right now.")
+    else:
+        db.execute(
+            "INSERT INTO equipment_loans (user_id, equipment_id) VALUES (?, ?)",
+            (session["user_id"], item_id))
+        db.commit()
+        flash("Item borrowed. Please return it when you are done.")
+    return redirect(url_for("equipment"))
+
+
+@app.route("/equipment/loans/<int:loan_id>/return", methods=["POST"])
+@login_required
+def return_equipment(loan_id):
+    db = get_db()
+    loan = db.execute(
+        "SELECT * FROM equipment_loans WHERE id = ?", (loan_id,)).fetchone()
+    if (loan and loan["status"] == "borrowed"
+            and (loan["user_id"] == session["user_id"]
+                 or session["role"] == "admin")):
+        db.execute(
+            """UPDATE equipment_loans
+               SET status = 'returned', returned_at = CURRENT_TIMESTAMP
+               WHERE id = ?""", (loan_id,))
+        db.commit()
+        flash("Item returned.")
+    else:
+        flash("You cannot return that item.")
+    return redirect(url_for("equipment"))
+
 if __name__ == "__main__":
     init_db()
+    init_equipment()
     app.run(debug=True)
