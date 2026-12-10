@@ -315,7 +315,79 @@ def return_equipment(loan_id):
         flash("You cannot return that item.")
     return redirect(url_for("equipment"))
 
+def init_payments():
+    db = sqlite3.connect(DATABASE)
+    db.execute("""CREATE TABLE IF NOT EXISTS payments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        amount REAL NOT NULL,
+        method TEXT NOT NULL,
+        reference TEXT,
+        paid_on TEXT NOT NULL,
+        recorded_by INTEGER NOT NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id),
+        FOREIGN KEY (recorded_by) REFERENCES users(id))""")
+    db.commit()
+    db.close()
+
+
+@app.route("/payments")
+@login_required
+def payments():
+    db = get_db()
+    query = """SELECT p.id, p.amount, p.method, p.reference, p.paid_on,
+                      u.full_name AS member, r.full_name AS recorder
+               FROM payments p
+               JOIN users u ON u.id = p.user_id
+               JOIN users r ON r.id = p.recorded_by"""
+    members = []
+    if session["role"] == "admin":
+        rows = db.execute(query + " ORDER BY p.paid_on DESC, p.id DESC").fetchall()
+        members = db.execute(
+            "SELECT id, full_name, email FROM users WHERE role = 'member' ORDER BY full_name"
+        ).fetchall()
+        total = db.execute("SELECT COALESCE(SUM(amount), 0) FROM payments").fetchone()[0]
+    else:
+        rows = db.execute(
+            query + " WHERE p.user_id = ? ORDER BY p.paid_on DESC, p.id DESC",
+            (session["user_id"],)).fetchall()
+        total = db.execute(
+            "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE user_id = ?",
+            (session["user_id"],)).fetchone()[0]
+    return render_template("payments.html", payments=rows, members=members,
+                           total=total, today=datetime.date.today().isoformat())
+
+
+@app.route("/payments/add", methods=["POST"])
+@login_required
+def add_payment():
+    if session["role"] != "admin":
+        flash("Only admins can record payments.")
+        return redirect(url_for("payments"))
+    try:
+        amount = float(request.form["amount"])
+    except ValueError:
+        amount = 0
+    user_id = request.form["user_id"]
+    method = request.form["method"]
+    reference = request.form["reference"].strip()
+    paid_on = request.form["paid_on"]
+    if amount <= 0 or not paid_on or method not in ("Cash", "M-Pesa", "Bank"):
+        flash("Enter a valid amount, date and payment method.")
+        return redirect(url_for("payments"))
+    db = get_db()
+    db.execute(
+        """INSERT INTO payments
+           (user_id, amount, method, reference, paid_on, recorded_by)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (user_id, amount, method, reference, paid_on, session["user_id"]))
+    db.commit()
+    flash("Payment recorded.")
+    return redirect(url_for("payments"))
+
 if __name__ == "__main__":
     init_db()
     init_equipment()
+    init_payments()
     app.run(debug=True)
