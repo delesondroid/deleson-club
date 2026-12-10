@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Facility Bookings</h2>
+<p><a href="{{ url_for('new_booking') }}"><button type="button">+ New booking</button></a></p>
+<table border="1" cellpadding="8" style="border-collapse: collapse; width: 100%;">
+  <tr>
+    <th>Facility</th><th>Member</th><th>Date</th><th>Time</th><th>Status</th><th></th>
+  </tr>
+  {% for b in bookings %}
+  <tr>
+    <td>{{ b.facility }}</td>
+    <td>{{ b.member }}</td>
+    <td>{{ b.booking_date }}</td>
+    <td>{{ b.start_time }} - {{ b.end_time }}</td>
+    <td>{{ b.status }}</td>
+    <td>
+      {% if b.status == 'confirmed' %}
+      <form method="post" action="{{ url_for('cancel_booking', booking_id=b.id) }}" style="margin:0;">
+        <button type="submit">Cancel</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">No bookings yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
