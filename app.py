@@ -460,8 +460,74 @@ def add_payment():
     flash("Payment recorded.")
     return redirect(url_for("payments"))
 
+AUDIT_LABELS = {
+    "login": "Login",
+    "register": "Registration",
+    "new_booking": "Booking",
+    "cancel_booking": "Cancel booking",
+    "borrow_equipment": "Borrow equipment",
+    "return_equipment": "Return equipment",
+    "add_equipment": "Add equipment",
+    "add_payment": "Record payment",
+}
+
+
+def init_audit():
+    db = sqlite3.connect(DATABASE)
+    db.execute("""CREATE TABLE IF NOT EXISTS audit_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        user_name TEXT,
+        action TEXT NOT NULL,
+        detail TEXT,
+        ip TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP)""")
+    db.commit()
+    db.close()
+
+
+@app.after_request
+def audit(response):
+    try:
+        if request.method != "POST" or request.endpoint not in AUDIT_LABELS:
+            return response
+        action = AUDIT_LABELS[request.endpoint]
+        flashes = session.get("_flashes", [])
+        detail = flashes[-1][1] if flashes else ""
+        if response.status_code == 400:
+            action, detail = "Blocked request", "Invalid or missing CSRF token"
+        elif request.endpoint == "login" and not session.get("user_id"):
+            action, detail = "Failed login", "Wrong email or password"
+        elif response.status_code not in (301, 302, 303):
+            return response
+        elif request.endpoint == "login":
+            detail = "Successful login"
+        if request.endpoint in ("login", "register"):
+            detail += " [" + request.form.get("email", "")[:100] + "]"
+        db = get_db()
+        db.execute(
+            """INSERT INTO audit_log (user_id, user_name, action, detail, ip)
+               VALUES (?, ?, ?, ?, ?)""",
+            (session.get("user_id"), session.get("name"), action,
+             detail, request.remote_addr))
+        db.commit()
+    except Exception:
+        pass
+    return response
+
+
+@app.route("/audit")
+@login_required
+def audit_log():
+    if session["role"] != "admin":
+        abort(403)
+    rows = get_db().execute(
+        "SELECT * FROM audit_log ORDER BY id DESC LIMIT 200").fetchall()
+    return render_template("audit.html", logs=rows)
+
 if __name__ == "__main__":
     init_db()
     init_equipment()
     init_payments()
+    init_audit()
     app.run(debug=True)

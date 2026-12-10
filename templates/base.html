@@ -36,6 +36,7 @@
         <a href="{{ url_for('bookings') }}">Bookings</a>
         <a href="{{ url_for('equipment') }}">Equipment</a>
         <a href="{{ url_for('payments') }}">Payments</a>
+                {% if session.role == 'admin' %}<a href="{{ url_for('audit_log') }}">Audit log</a>{% endif %}
         <a href="{{ url_for('logout') }}">Logout ({{ session.name }})</a>
       {% endif %}
     </div>
