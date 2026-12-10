@@ -19,7 +19,11 @@
     <div>
       {% if session.user_id %}
         <a href="{{ url_for('dashboard') }}">Dashboard</a>
+<<<<<<< HEAD
         <a href="{{ url_for('bookings') }}">Bookings</a>
+=======
+              <a href="{{ url_for('bookings') }}">Bookings</a>
+>>>>>>> e5d88ed18f344b02c189745632c5ca53a77ea5fb
         <a href="{{ url_for('logout') }}">Logout ({{ session.name }})</a>
       {% endif %}
     </div>
