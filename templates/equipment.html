@@ -12,7 +12,7 @@
     <td>{{ i.available }}</td>
     <td>
       {% if i.available > 0 %}
-      <form method="post" action="{{ url_for('borrow_equipment', item_id=i.id) }}" style="margin:0;">
+      <form method="post" action="{{ url_for('borrow_equipment', item_id=i.id) }}" style="margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button type="submit">Borrow</button>
       </form>
       {% else %}
@@ -25,7 +25,7 @@
 
 {% if session.role == 'admin' %}
 <h3>Add equipment (admin)</h3>
-<form method="post" action="{{ url_for('add_equipment') }}">
+<form method="post" action="{{ url_for('add_equipment') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <label>Item name</label>
   <input type="text" name="name" required>
   <label>Quantity</label>
@@ -48,7 +48,7 @@
     <td>{{ l.status }}</td>
     <td>
       {% if l.status == 'borrowed' %}
-      <form method="post" action="{{ url_for('return_equipment', loan_id=l.id) }}" style="margin:0;">
+      <form method="post" action="{{ url_for('return_equipment', loan_id=l.id) }}" style="margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button type="submit">Return</button>
       </form>
       {% endif %}

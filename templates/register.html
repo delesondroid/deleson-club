@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h2>Member Registration</h2>
-<form method="post">
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <label>Full name</label>
   <input type="text" name="full_name" required>
   <label>Email</label>

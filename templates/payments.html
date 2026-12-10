@@ -5,7 +5,7 @@
 
 {% if session.role == 'admin' %}
 <h3>Record a payment (admin)</h3>
-<form method="post" action="{{ url_for('add_payment') }}">
+<form method="post" action="{{ url_for('add_payment') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <label>Member</label>
   <select name="user_id" style="display:block; width:100%; padding:10px; margin:8px 0 16px;">
     {% for m in members %}

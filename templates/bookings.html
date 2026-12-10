@@ -15,7 +15,7 @@
     <td>{{ b.status }}</td>
     <td>
       {% if b.status == 'confirmed' %}
-      <form method="post" action="{{ url_for('cancel_booking', booking_id=b.id) }}" style="margin:0;">
+      <form method="post" action="{{ url_for('cancel_booking', booking_id=b.id) }}" style="margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button type="submit">Cancel</button>
       </form>
       {% endif %}

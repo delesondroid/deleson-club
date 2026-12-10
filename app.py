@@ -6,8 +6,47 @@ from flask import (Flask, render_template, request, redirect,
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.secret_key = "change-this-to-a-long-random-string"
+
 DATABASE = "deleson.db"
+
+import os
+import secrets
+from flask import abort
+
+KEY_FILE = "secret.key"
+if not os.path.exists(KEY_FILE):
+    with open(KEY_FILE, "w") as f:
+        f.write(secrets.token_hex(32))
+with open(KEY_FILE) as f:
+    app.secret_key = os.environ.get("SECRET_KEY") or f.read().strip()
+
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+
+
+@app.before_request
+def csrf_protect():
+    if request.method == "POST":
+        token = session.get("csrf_token")
+        if not token or token != request.form.get("csrf_token"):
+            abort(400)
+
+
+@app.context_processor
+def inject_csrf():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(16)
+    return {"csrf_token": session["csrf_token"]}
+
+
+@app.after_request
+def security_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "same-origin"
+    return response
 
 
 def get_db():

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h2>New Booking</h2>
-<form method="post">
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <label>Facility</label>
   <select name="facility_id" style="display:block; width:100%; padding:10px; margin:8px 0 16px;">
     {% for f in facilities %}
@@ -16,8 +16,4 @@
   <input type="time" name="end_time" required>
   <button type="submit">Confirm booking</button>
 </form>
-<<<<<<< HEAD
 {% endblock %}
-=======
-{% endblock %}
->>>>>>> e5d88ed18f344b02c189745632c5ca53a77ea5fb
